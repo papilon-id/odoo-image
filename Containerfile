@@ -76,7 +76,6 @@ set -eux
 uv venv /opt/odoo/venv --python "${UV_PYTHON}"
 uv pip install --python /opt/odoo/venv/bin/python \
     -r /opt/odoo/src/requirements.txt \
-    # QZ Tray crypto helpers
     cryptography \
     pyOpenSSL
 echo "/opt/odoo/src" > /opt/odoo/venv/lib/python3.14/site-packages/odoo.pth
