@@ -58,6 +58,7 @@ jobs:
           file: Containerfile
           platforms: linux/amd64
           load: true
+          provenance: false
           tags: ${{ env.IMAGE_NAME }}:ci-test
           build-args: |
             ODOO_BRANCH=${{ env.ODOO_BRANCH }}
@@ -131,6 +132,7 @@ jobs:
           file: Containerfile
           platforms: linux/amd64
           push: true
+          provenance: false
           tags: |
             ${{ env.IMAGE_NAME }}:20
             ${{ env.IMAGE_NAME }}:20-${{ steps.meta.outputs.build_date }}
