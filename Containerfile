@@ -135,10 +135,25 @@ apt-get install -qy \
     libxml2-16 \
     libxrender1 \
     libxslt1.1 \
-    postgresql-client \
     python3.14 \
     xfonts-75dpi \
     xfonts-base
+
+install -d -m 0755 /etc/apt/keyrings
+curl -fsSL -o /etc/apt/keyrings/pgdg.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+cat > /etc/apt/sources.list.d/pgdg.sources <<'EOF'
+Types: deb
+URIs: https://apt.postgresql.org/pub/repos/apt
+Suites: resolute-pgdg
+Components: main
+Signed-By: /etc/apt/keyrings/pgdg.asc
+EOF
+apt-get update -qy
+apt-get install -qy \
+    -o APT::Install-Recommends=false \
+    -o APT::Install-Suggests=false \
+    postgresql-client
+rm -f /etc/apt/sources.list.d/pgdg.sources /etc/apt/keyrings/pgdg.asc
 
 curl -fsSL -o /tmp/paper-muncher.deb \
     "https://github.com/odoo/paper-muncher/releases/download/${PAPER_MUNCHER_VERSION}/paper-muncher_${PAPER_MUNCHER_VERSION}_resolute_amd64.deb"
