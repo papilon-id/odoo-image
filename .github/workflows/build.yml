@@ -123,16 +123,23 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Tag and push image to GHCR
+      - name: Push image to GHCR with OCI annotations
         if: github.event_name != 'pull_request'
-        run: |
-          set -euo pipefail
-          TAGS=(
-            "${{ env.IMAGE_NAME }}:20"
-            "${{ env.IMAGE_NAME }}:20-${{ steps.meta.outputs.build_date }}"
-            "${{ env.IMAGE_NAME }}:20-${{ steps.meta.outputs.short_sha }}"
-          )
-          for tag in "${TAGS[@]}"; do
-            docker tag "${{ env.IMAGE_NAME }}:ci-test" "$tag"
-            docker push "$tag"
-          done
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Containerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:20
+            ${{ env.IMAGE_NAME }}:20-${{ steps.meta.outputs.build_date }}
+            ${{ env.IMAGE_NAME }}:20-${{ steps.meta.outputs.short_sha }}
+          build-args: |
+            ODOO_BRANCH=${{ env.ODOO_BRANCH }}
+            ODOO_SHA=${{ steps.meta.outputs.odoo_sha }}
+          annotations: |
+            index,manifest:org.opencontainers.image.title=odoo
+            index,manifest:org.opencontainers.image.source=https://github.com/papilon-id/odoo-image
+            index,manifest:org.opencontainers.image.description=Drop-in Odoo 20 Community image on Ubuntu 26.04 (Python 3.14, uv, paper-muncher + wkhtmltopdf)
+          cache-from: type=gha

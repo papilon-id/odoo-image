@@ -90,7 +90,8 @@ ARG PAPER_MUNCHER_VERSION
 ARG WKHTMLTOPDF_VERSION
 ARG WKHTMLTOPDF_SHA1
 
-LABEL org.opencontainers.image.source="https://github.com/papilon-id/odoo-image" \
+LABEL org.opencontainers.image.title="odoo" \
+      org.opencontainers.image.source="https://github.com/papilon-id/odoo-image" \
       org.opencontainers.image.description="Odoo 20 Community on Ubuntu 26.04 LTS (Python 3.14, paper-muncher, and wkhtmltopdf)" \
       org.opencontainers.image.vendor="papilon-id" \
       org.opencontainers.image.version="${ODOO_BRANCH}" \
