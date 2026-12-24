@@ -1,0 +1,138 @@
+name: Build & Publish Odoo 20 (Ubuntu 26.04 / Python 3.14)
+
+on:
+  push:
+    branches: ["20.0"]
+  pull_request:
+  schedule:
+    # Weekly rebuild every Sunday at 02:00 UTC (10:00 WITA)
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      odoo_sha:
+        description: "Optional odoo/odoo 20.0 commit SHA (leave blank for latest 20.0 HEAD)"
+        required: false
+        default: ""
+
+concurrency:
+  group: build-odoo-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_NAME: ghcr.io/papilon-id/odoo
+  ODOO_BRANCH: "20.0"
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Resolve Odoo 20.0 commit SHA & tags
+        id: meta
+        run: |
+          if [ -n "${{ inputs.odoo_sha }}" ]; then
+            ODOO_SHA="${{ inputs.odoo_sha }}"
+          else
+            ODOO_SHA="$(git ls-remote https://github.com/odoo/odoo.git refs/heads/${ODOO_BRANCH} | awk '{print $1}')"
+          fi
+          SHORT_SHA="${ODOO_SHA:0:8}"
+          BUILD_DATE="$(date -u +%Y%m%d)"
+          echo "odoo_sha=${ODOO_SHA}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "build_date=${BUILD_DATE}" >> "$GITHUB_OUTPUT"
+          echo "Resolved odoo/odoo@${ODOO_BRANCH} -> ${ODOO_SHA} (${BUILD_DATE})"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build image for local smoke testing
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Containerfile
+          platforms: linux/amd64
+          load: true
+          tags: ${{ env.IMAGE_NAME }}:ci-test
+          build-args: |
+            ODOO_BRANCH=${{ env.ODOO_BRANCH }}
+            ODOO_SHA=${{ steps.meta.outputs.odoo_sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test binaries (Python 3.14, Odoo, wkhtmltopdf, paper-muncher)
+        run: |
+          set -euo pipefail
+          PY_VER="$(docker run --rm --entrypoint python3 ${{ env.IMAGE_NAME }}:ci-test --version)"
+          echo "Python: ${PY_VER}"
+          echo "${PY_VER}" | grep -q "3\.14"
+
+          docker run --rm --entrypoint odoo ${{ env.IMAGE_NAME }}:ci-test --version
+          docker run --rm --entrypoint wkhtmltopdf ${{ env.IMAGE_NAME }}:ci-test --version
+          docker run --rm --entrypoint paper-muncher ${{ env.IMAGE_NAME }}:ci-test --version
+
+      - name: Smoke test Odoo boot against PostgreSQL 18 (/web/health)
+        run: |
+          set -euo pipefail
+          docker network create odoo-ci-net
+
+          cleanup() {
+            docker rm -f odoo-ci-app odoo-ci-pg >/dev/null 2>&1 || true
+            docker network rm odoo-ci-net >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker run -d --name odoo-ci-pg \
+            --network odoo-ci-net \
+            -e POSTGRES_DB=postgres \
+            -e POSTGRES_USER=odoo \
+            -e POSTGRES_PASSWORD=odoo \
+            postgres:18
+
+          docker run -d --name odoo-ci-app \
+            --network odoo-ci-net \
+            -p 127.0.0.1:8069:8069 \
+            -e HOST=odoo-ci-pg \
+            -e USER=odoo \
+            -e PASSWORD=odoo \
+            ${{ env.IMAGE_NAME }}:ci-test
+
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8069/web/health; then
+              echo ""
+              echo "==> /web/health returned 200 OK!"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "ERROR: Odoo failed to become healthy within 120s" >&2
+          docker logs odoo-ci-app >&2 || true
+          exit 1
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag and push image to GHCR
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          TAGS=(
+            "${{ env.IMAGE_NAME }}:20"
+            "${{ env.IMAGE_NAME }}:20-${{ steps.meta.outputs.build_date }}"
+            "${{ env.IMAGE_NAME }}:20-${{ steps.meta.outputs.short_sha }}"
+          )
+          for tag in "${TAGS[@]}"; do
+            docker tag "${{ env.IMAGE_NAME }}:ci-test" "$tag"
+            docker push "$tag"
+          done
