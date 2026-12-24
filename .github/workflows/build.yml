@@ -141,7 +141,7 @@ jobs:
             ODOO_BRANCH=${{ env.ODOO_BRANCH }}
             ODOO_SHA=${{ steps.meta.outputs.odoo_sha }}
           annotations: |
-            index,manifest:org.opencontainers.image.title=odoo
-            index,manifest:org.opencontainers.image.source=https://github.com/papilon-id/odoo-image
-            index,manifest:org.opencontainers.image.description=Drop-in Odoo 20 Community image on Ubuntu 26.04 (Python 3.14, uv, paper-muncher + wkhtmltopdf)
+            manifest:org.opencontainers.image.title=odoo
+            manifest:org.opencontainers.image.source=https://github.com/papilon-id/odoo-image
+            manifest:org.opencontainers.image.description=Drop-in Odoo 20 Community image on Ubuntu 26.04 (Python 3.14, uv, paper-muncher + wkhtmltopdf)
           cache-from: type=gha
