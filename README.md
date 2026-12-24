@@ -7,7 +7,7 @@
 | **Source** | Nightly `.deb` | `odoo/odoo@20.0` | |
 | **PDF** | `wkhtmltopdf` | `paper-muncher` + `wkhtmltopdf` | Switchable in Odoo settings |
 | **RTL / Node** | `node-less`, `nodejs`, `rtlcss` | Dropped | Not needed for LTR (`en`, `id`) |
-| **Fonts** | `fonts-noto-cjk` | `fonts-noto-core`, `fonts-dejavu-core`, `fonts-liberation` | Smaller footprint |
+| **Fonts** | `fonts-noto-cjk` | `fonts-noto-cjk`, `fonts-noto-core`, `fonts-dejavu-core`, `fonts-liberation` | |
 | **CI** | - | Build-time import check + `postgres:18` `/web/health` | Blocks broken commits before pushing `:20` |
 | **Tags** | `:20`, `:20.0` | `:20`, `:20-YYYYMMDD`, `:20-<sha>` | |
 | **Arch** | `amd64`, `arm64`, `ppc64le` | `amd64` only | |

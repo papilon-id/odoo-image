@@ -117,6 +117,7 @@ apt-get install -qy \
     fontconfig \
     fonts-dejavu-core \
     fonts-liberation \
+    fonts-noto-cjk \
     fonts-noto-core \
     libfreetype6 \
     libjpeg-turbo8 \
