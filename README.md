@@ -11,7 +11,7 @@
 | **CI** | - | Build-time import check + `postgres:18` `/web/health` | Blocks broken commits before pushing `:20` |
 | **Tags** | `:20`, `:20.0` | `:20`, `:20-YYYYMMDD`, `:20-<sha>` | |
 | **Arch** | `amd64`, `arm64`, `ppc64le` | `amd64` only | |
-| **Runtime** | Environments, Mounts/Volumes, Ports | Same | Drop-in replacement ([docs](https://github.com/docker-library/docs/tree/master/odoo)) |
+| **Runtime** | Environments, Mounts/Volumes, Ports | Same + `ADMIN_PASSWD` / `ADMIN_PASSWD_FILE` | Drop-in replacement ([docs](https://github.com/docker-library/docs/tree/master/odoo)) |
 
 ## Bundled 3rd-Party Dependencies
 
