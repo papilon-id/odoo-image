@@ -30,3 +30,10 @@ podman build -f Containerfile -t ghcr.io/papilon-id/odoo:20 .
 Image=ghcr.io/papilon-id/odoo:20
 # Image=ghcr.io/papilon-id/odoo:20-20261224
 ```
+
+### Generate `admin_passwd` Hash (`pbkdf2_sha512`)
+```bash
+podman exec -it odoo odoo-hash-passwd
+# Or non-interactive:
+printf 'your-master-password' | podman exec -i odoo odoo-hash-passwd
+```

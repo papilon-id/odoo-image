@@ -185,6 +185,7 @@ RUN useradd \
 COPY --from=builder --chown=odoo:odoo /opt/odoo /opt/odoo
 COPY --chmod=0755 entrypoint.sh /entrypoint.sh
 COPY --chmod=0755 wait-for-psql.py /usr/local/bin/wait-for-psql.py
+COPY --chmod=0755 odoo-hash-passwd.py /usr/local/bin/odoo-hash-passwd
 COPY --chown=odoo:odoo odoo.conf /etc/odoo/odoo.conf
 
 RUN <<EOT
@@ -208,6 +209,7 @@ python3 -V
 python3 -Im site
 python3 -Ic 'import odoo, psycopg2, OpenSSL, cryptography'
 odoo --version
+printf 'smoke-test' | odoo-hash-passwd | grep -q '^\$pbkdf2-sha512\$'
 wkhtmltopdf --version
 paper-muncher --version
 EOT
